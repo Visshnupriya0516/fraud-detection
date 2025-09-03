@@ -1,0 +1,4 @@
+Flask==3.0.3
+mysql-connector-python==9.0.0
+gunicorn==23.0.0    # production server
+python-dotenv==1.0.1  # manage DB credentials securely

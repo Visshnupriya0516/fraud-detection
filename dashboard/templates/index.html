@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Fraud Detection Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1, h2 { color: #333; }
+        table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+        table th, table td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        table th { background-color: #f2f2f2; }
+        #fraudChart { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>Fraud Detection Dashboard</h1>
+    <p>Total Transactions: <span id="total"></span></p>
+    <p>Total Frauds: <span id="fraud"></span></p>
+
+    <canvas id="fraudChart" width="400" height="200"></canvas>
+
+    <h2>Recent Transactions</h2>
+    <table id="recentTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Amount</th>
+                <th>Prediction</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        let fraudChart = null;
+
+        async function fetchData() {
+            try {
+                const response = await fetch('/data');
+                const data = await response.json();
+
+                document.getElementById('total').innerText = data.total;
+                document.getElementById('fraud').innerText = data.fraud_count;
+
+                // Update chart
+                const ctx = document.getElementById('fraudChart').getContext('2d');
+                if (fraudChart) {
+                    fraudChart.data.datasets[0].data = [data.total - data.fraud_count, data.fraud_count];
+                    fraudChart.update();
+                } else {
+                    fraudChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Legit', 'Fraud'],
+                            datasets: [{
+                                label: 'Transaction Count',
+                                data: [data.total - data.fraud_count, data.fraud_count],
+                                backgroundColor: ['#4caf50', '#f44336']
+                            }]
+                        },
+                        options: { responsive: true }
+                    });
+                }
+
+                // Recent transactions table
+                const tbody = document.querySelector('#recentTable tbody');
+                tbody.innerHTML = '';
+                data.recent.forEach(tx => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${tx.id}</td>
+                        <td>${tx.amount}</td>
+                        <td>${tx.prediction}</td>
+                        <td>${tx.created_at}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error('Error fetching data:', err);
+            }
+        }
+
+        fetchData();
+        setInterval(fetchData, 5000); // refresh every 5s
+    </script>
+</body>
+</html>
